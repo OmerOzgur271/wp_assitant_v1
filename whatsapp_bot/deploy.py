@@ -66,7 +66,7 @@ def main():
     values = {key: env.get(key) for key in runtime_keys}
     values["OPENAI_MODEL"] = env.get("OPENAI_MODEL") or "gpt-6-luna"
     existing = api("GET", f"/applications/{uuid}/envs")
-    keys = {item["key"] for item in existing}
+    keys = {item["key"] for item in existing if not item.get("is_preview", False)}
     for key, value in values.items():
         if not value:
             continue

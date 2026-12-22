@@ -153,7 +153,8 @@ def test_coolify_deploy_encoding_storage_shape_and_runtime_secret_scope(tmp_path
         elif path == "/applications/app/storages" and method == "GET":
             data = {"persistent_storages": [], "file_storages": []}
         elif path == "/applications/app/envs" and method == "GET":
-            data = []
+            data = [{"key": "OPENAI_API_KEY", "is_preview": True},
+                    {"key": "OPENAI_MODEL", "is_preview": False}]
         else:
             data = {"uuid": "app"}
         return Mock(ok=True, json=lambda: data)
@@ -171,6 +172,10 @@ def test_coolify_deploy_encoding_storage_shape_and_runtime_secret_scope(tmp_path
         assert state["token_expires_at"] == "2027-02-20"
         assert not any(path == "/applications/dockerfile" for _, path, _ in calls)
     assert any(method == "POST" and path == "/applications/app/start" for method, path, _ in calls)
+    assert any(method == "POST" and payload and payload.get("key") == "OPENAI_API_KEY"
+               for method, _, payload in calls)
+    assert any(method == "PATCH" and payload and payload.get("key") == "OPENAI_MODEL"
+               for method, _, payload in calls)
     runtime_keys = {payload["key"] for _, _, payload in calls if payload and "key" in payload}
     assert runtime_keys == {"OPENAI_API_KEY", "OPENAI_MODEL", "WHATSAPP_VERIFY_TOKEN",
                             "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ALLOWED_SENDERS"}
